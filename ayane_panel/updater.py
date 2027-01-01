@@ -252,6 +252,14 @@ def alive(pid):
         finally:
             k.CloseHandle(h)
     try:
+        with open("/proc/%d/stat" % int(pid), "r") as fh:
+            data = fh.read()
+        rp = data.rfind(")")
+        if rp != -1 and rp + 2 < len(data) and data[rp + 2] == "Z":
+            return False  # 僵尸进程视为已退出（避免等待未回收的子进程）
+    except OSError:
+        pass
+    try:
         os.kill(int(pid), 0)
         return True
     except OSError:
