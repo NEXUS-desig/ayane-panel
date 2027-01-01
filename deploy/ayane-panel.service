@@ -1,0 +1,63 @@
+# Ayane Panel systemd unit (Linux).
+#
+# Install (run as root):
+#   sudo mkdir -p /opt/ayane-panel /etc/ayane-panel
+#   sudo cp -a . /opt/ayane-panel/            (copy the whole project, or git clone it there)
+#   sudo cp /opt/ayane-panel/deploy/ayane-panel.service /etc/systemd/system/ayane-panel.service
+#   # Optional: set the login password before the first start, so no generated
+#   # password has to be copied out of the journal (interactive, min 8 chars):
+#   sudo /usr/bin/python3 /opt/ayane-panel/panel.py --config /etc/ayane-panel/config.json --set-password
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ayane-panel
+#   sudo journalctl -u ayane-panel -f          (first-run random password is printed here once)
+#   sudo systemctl status ayane-panel
+#
+# Paths:
+#   - Configuration: /etc/ayane-panel/config.json (created on first start; mode 600).
+#   - Data dir: set "data_dir" in config.json. A relative value such as the
+#     default "data" resolves relative to the config file directory, i.e.
+#     /etc/ayane-panel/data (audit.jsonl, session_secret, uploads.json).
+#     For a FHS-style layout put "data_dir": "/var/lib/ayane-panel" in
+#     config.json (and create the directory, owned by the service account).
+#   - The web UI itself is plain HTTP on config host/port (default 0.0.0.0:8098).
+#     Put it behind nginx for HTTPS; see deploy/nginx-example.conf.
+#
+# Running account:
+#   User=root by default (same convention as BT-Panel / 1Panel), so service,
+#   user/group, firewall and startup-item writes and system-wide crontab
+#   updates all work (scheduled tasks on Linux are written to the running
+#   account's own crontab).
+#   The panel can run as an unprivileged user instead, but service, user/group,
+#   firewall and startup-item writes then return needs_admin (the UI shows a
+#   banner), and scheduled tasks can only edit that account's own crontab;
+#   metrics, process viewing, file access within the account's permissions,
+#   Docker (if the user is in the docker group) and the web terminal still
+#   work. If you change User=, also make sure that account can write
+#   config.json and data_dir.
+#
+# Alternative without systemd: ./start.sh (or python3 panel.py) under tmux /
+# screen / supervisor, e.g.:
+#   python3 /opt/ayane-panel/panel.py --config /etc/ayane-panel/config.json
+
+[Unit]
+Description=Ayane Panel - cross-platform (Linux/Windows) ops web panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/ayane-panel
+ExecStart=/usr/bin/python3 /opt/ayane-panel/panel.py --config /etc/ayane-panel/config.json
+Restart=always
+RestartSec=3
+# Keep stdout/stderr in the journal; the first-run password is printed there once.
+StandardOutput=journal
+StandardError=journal
+# The panel listens on 8098 by default and the first-run config is created in /etc.
+# No extra sandboxing is enabled here because the panel is an admin tool that
+# manages services, users, firewall rules and files system-wide.
+
+[Install]
+WantedBy=multi-user.target

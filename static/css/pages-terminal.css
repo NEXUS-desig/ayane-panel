@@ -1,0 +1,416 @@
+/* ==========================================================================
+   Ayane Panel — web terminal page (static/css/pages-terminal.css)
+   Loaded after panel.css (controller adds <link> in index.html; the page also
+   injects it on demand if it is missing). All classes are prefixed `term-` /
+   `page-terminal` to stay clear of panel.css and other pages.
+   ========================================================================== */
+
+/* The terminal fills the available height of the page content area. */
+.page-terminal {
+  height: calc(100vh - var(--topbar-h, 58px) - 66px);
+  min-height: 380px;
+  gap: 12px;
+}
+
+.term-head {
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+
+.term-head-text {
+  min-width: 0;
+}
+
+.term-head .page-desc {
+  max-width: 72ch;
+}
+
+.term-toolbar {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 8px;
+}
+
+.term-status-badge,
+.term-mode-badge {
+  min-height: 24px;
+  padding: 2px 9px;
+  letter-spacing: .02em;
+}
+
+.term-mode-badge {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: .06em;
+}
+
+.term-btn {
+  white-space: nowrap;
+}
+
+.term-keyhint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: help;
+  user-select: none;
+}
+
+.term-keyhint .icon {
+  opacity: .8;
+}
+
+.term-notice {
+  flex: none;
+}
+
+.term-pipe-notice {
+  align-items: center;
+}
+
+/* ---- dark terminal card -------------------------------------------------- */
+
+.term-card {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: #0d0e11;
+  overflow: hidden;
+  box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 255, 255, .04);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.term-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--card-shadow);
+}
+
+.term-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 360px at 88% -18%, rgba(255, 107, 69, .07), transparent 62%),
+    #0d0e11;
+  color: #e6e1d6;
+  font-family: var(--mono);
+  cursor: text;
+  outline: none;
+}
+
+.term-stage:focus {
+  outline: none;
+}
+
+.term-viewport {
+  position: absolute;
+  inset: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  --term-font-size: 13.5px;
+  --term-row-h: 18px;
+  --term-cell-w: 8px;
+  font-family: var(--mono);
+  font-size: var(--term-font-size);
+  line-height: var(--term-row-h);
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.term-measure {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  display: inline-block;
+  visibility: hidden;
+  white-space: pre;
+  height: var(--term-row-h);
+  line-height: var(--term-row-h);
+  font-family: var(--mono);
+  font-size: var(--term-font-size);
+}
+
+.term-rows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.term-row {
+  flex: none;
+  min-width: 0;
+  height: var(--term-row-h);
+  line-height: var(--term-row-h);
+  overflow: hidden;
+  white-space: pre;
+  font-family: var(--mono);
+  font-size: var(--term-font-size);
+}
+
+.term-row span {
+  white-space: pre;
+}
+
+.term-cursor {
+  border-radius: 1px;
+}
+
+/* Hidden textarea that owns keyboard focus (IME, paste, insertText). */
+.term-ime {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  font-size: 16px;
+  line-height: 1;
+  color: transparent;
+  background: transparent;
+  caret-color: transparent;
+  white-space: pre;
+}
+
+/* ---- connecting / error overlay ------------------------------------------ */
+
+.term-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(13, 14, 17, .82);
+  backdrop-filter: blur(2px);
+  color: #e6e1d6;
+  cursor: default;
+}
+
+.term-overlay-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 430px;
+  padding: 22px 24px;
+  text-align: center;
+  border: 1px solid rgba(242, 238, 229, .14);
+  border-radius: 14px;
+  background: rgba(27, 27, 32, .94);
+  box-shadow: 0 20px 44px -22px rgba(0, 0, 0, .92);
+}
+
+.term-overlay-icon {
+  display: inline-flex;
+  color: #ff9b9b;
+}
+
+.term-overlay-text {
+  margin: 0;
+  color: #e6e1d6;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.term-spinner {
+  width: 22px;
+  height: 22px;
+  border-color: rgba(242, 238, 229, .2);
+  border-top-color: var(--accent);
+}
+
+/* ---- exited banner ------------------------------------------------------- */
+
+.term-exit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(242, 238, 229, .14);
+  background: rgba(21, 21, 24, .95);
+  backdrop-filter: blur(3px);
+  color: #e6e1d6;
+  font-size: 13px;
+  cursor: default;
+}
+
+.term-exit-icon {
+  display: inline-flex;
+  flex: none;
+  color: #edc36d;
+}
+
+.term-exit-text {
+  flex: 1 1 auto;
+  min-width: 150px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---- keyboard-capture released bar (F6 escape hatch) --------------------- */
+
+.term-released {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255, 107, 69, .42);
+  background: rgba(27, 27, 32, .96);
+  backdrop-filter: blur(3px);
+  color: #e6e1d6;
+  font-size: 13px;
+  cursor: default;
+}
+
+.term-released-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent);
+}
+
+.term-released-text {
+  flex: 1 1 auto;
+  min-width: 150px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---- scrollback indicator chip ------------------------------------------- */
+
+.term-scroll-chip {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 28px);
+  padding: 4px 11px;
+  border: 1px solid rgba(242, 238, 229, .22);
+  border-radius: 999px;
+  background: rgba(27, 27, 32, .94);
+  color: #e6e1d6;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.term-scroll-chip:hover {
+  background: rgba(40, 40, 48, .97);
+  border-color: rgba(242, 238, 229, .36);
+}
+
+.term-scroll-chip .icon {
+  transform: rotate(180deg);
+  flex: none;
+}
+
+/* ---- responsive ---------------------------------------------------------- */
+
+@media (max-width: 899px) {
+  .page-terminal {
+    height: calc(100vh - var(--topbar-h, 58px) - 52px);
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 640px) {
+  .term-head {
+    align-items: stretch;
+  }
+
+  .term-head .page-desc {
+    font-size: 12.5px;
+  }
+
+  .term-toolbar {
+    justify-content: flex-start;
+  }
+
+  .term-btn {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  .term-exit,
+  .term-released {
+    padding: 8px 10px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Container-based height (when supported): keeps the terminal page fitting the
+   viewport even when the shell renders a `.content-banner` (needs-admin) above
+   the page, without fragile hard-coded banner heights. Falls back to the
+   `calc(100vh - ...)` heights above on engines without `:has()`.
+   -------------------------------------------------------------------------- */
+
+@supports selector(:has(*)) {
+  .content-area:has(.page-terminal) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--topbar-h, 58px));
+    height: calc(100dvh - var(--topbar-h, 58px));
+    min-height: 0;
+  }
+
+  .content-area:has(.page-terminal) > .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .page-terminal {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 320px;
+  }
+
+  .term-card {
+    min-height: 0;
+  }
+}

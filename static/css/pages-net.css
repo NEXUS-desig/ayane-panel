@@ -1,0 +1,801 @@
+/* Ayane Panel — Task 13b page styles: docker, network, firewall.
+   Uses only panel.css tokens/classes so light & dark themes stay in sync.
+   Custom classes are prefixed docker-, net- and fw-. */
+
+/* --------------------------------------------------------------------------
+   Shared
+   -------------------------------------------------------------------------- */
+
+.docker-updated,
+.net-updated,
+.fw-updated {
+  font-size: 12.5px;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.net-error-card,
+.docker-error-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.net-error-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.docker-card-title,
+.net-card-title,
+.fw-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.docker-card-title > .icon,
+.net-card-title > .icon,
+.fw-card-title > .icon {
+  color: var(--muted);
+  flex: none;
+}
+
+/* --------------------------------------------------------------------------
+   Docker
+   -------------------------------------------------------------------------- */
+
+.docker-status-card {
+  padding: 18px;
+}
+
+.docker-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.docker-hero-icon,
+.fw-hero-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid var(--line);
+}
+
+.docker-hero-text,
+.fw-hero-text {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.docker-hero-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.docker-version {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.docker-hint {
+  margin-top: 14px;
+}
+
+.docker-section-slot {
+  min-width: 0;
+}
+
+.card.docker-section-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.docker-section-head {
+  padding: 15px 18px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.docker-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+}
+
+.docker-section-card .docker-table-wrap {
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.docker-table {
+  min-width: 940px;
+}
+
+.docker-cell-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 120px;
+  max-width: 240px;
+}
+
+.docker-name {
+  font-weight: 600;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.docker-short-id {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.docker-image {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  min-width: 140px;
+  max-width: 260px;
+}
+
+.docker-ports {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  min-width: 130px;
+  max-width: 250px;
+}
+
+.docker-status-text {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.docker-created {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.docker-table td.actions {
+  white-space: nowrap;
+}
+
+.docker-act {
+  padding: 4px 8px;
+}
+
+.docker-act-label {
+  font-size: 12px;
+}
+
+.docker-act-danger {
+  color: var(--err-fg);
+}
+
+.docker-act-danger:hover {
+  background: var(--err-bg);
+  color: var(--err-fg);
+}
+
+.docker-row-busy {
+  opacity: 0.55;
+}
+
+.docker-repo {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  max-width: 280px;
+}
+
+.docker-image-id {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.docker-size {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.docker-log-wrap {
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.docker-log {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.55;
+  max-height: 56vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+/* --------------------------------------------------------------------------
+   Network
+   -------------------------------------------------------------------------- */
+
+.net-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.net-card {
+  min-width: 0;
+}
+
+.net-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.net-count-text {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.net-if-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.net-if {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.net-if-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.net-if-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.net-if-mac {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  min-width: 0;
+}
+
+.net-if-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.net-if-addrs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.net-addr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.net-addr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.net-addr-text {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.net-meta-grid {
+  align-items: start;
+}
+
+.net-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.net-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.net-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.net-row:first-child {
+  padding-top: 2px;
+}
+
+.net-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.net-row-primary {
+  font-weight: 600;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.net-row-sub {
+  font-size: 12px;
+}
+
+.net-row-meta {
+  font-size: 11.5px;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.net-dns-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.net-dns-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.net-table-card {
+  padding-bottom: 14px;
+}
+
+.net-search-wrap,
+.fw-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 260px;
+  min-width: 180px;
+}
+
+.net-search-wrap > .icon,
+.fw-search-wrap > .icon {
+  position: absolute;
+  left: 9px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.net-search,
+.fw-search {
+  padding-left: 30px;
+}
+
+.card .net-table-wrap {
+  margin: 0 -18px;
+  width: calc(100% + 36px);
+  border: none;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.net-table {
+  min-width: 660px;
+}
+
+.net-table td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.net-addr-cell {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.net-proc {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.net-table-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px 0;
+  font-size: 12px;
+}
+
+.net-hint-inline {
+  font-size: 12px;
+  align-self: center;
+}
+
+.net-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 11px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.net-auto-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.net-collapse-btn {
+  padding: 4px 9px;
+}
+
+.net-collapse-ico {
+  display: inline-flex;
+  align-items: center;
+}
+
+.net-conn-body {
+  min-width: 0;
+}
+
+.net-conn-body > .empty {
+  padding: 26px 16px 30px;
+}
+
+.net-conn-body .net-table {
+  min-width: 880px;
+}
+
+/* --------------------------------------------------------------------------
+   Firewall
+   -------------------------------------------------------------------------- */
+
+.card.fw-status-card {
+  padding: 18px;
+}
+
+.fw-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.fw-hero-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.fw-backend-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fw-hero-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.fw-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.fw-banner-slot {
+  margin-top: 14px;
+}
+
+.fw-kv {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.fw-profiles {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.fw-sub-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.fw-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.fw-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.fw-profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fw-profile-name {
+  font-weight: 700;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.fw-profile-policy {
+  font-size: 12px;
+}
+
+.card.fw-rules-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.fw-rules-head {
+  padding: 15px 18px 12px;
+  margin-bottom: 0;
+}
+
+.fw-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.fw-count-text {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.fw-truncated {
+  padding: 0 18px 12px;
+}
+
+.fw-truncated .banner {
+  width: 100%;
+}
+
+.fw-rules-card > .empty {
+  padding: 28px 16px 34px;
+}
+
+.card .fw-table-wrap {
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.fw-table {
+  min-width: 900px;
+}
+
+.fw-table td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.fw-name-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  max-width: 290px;
+}
+
+.fw-rule-name {
+  font-weight: 600;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 270px;
+}
+
+.fw-rule-id {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 270px;
+}
+
+.fw-dir-cell {
+  white-space: nowrap;
+}
+
+.fw-port-cell {
+  white-space: nowrap;
+  max-width: 160px;
+  font-size: 12.5px;
+}
+
+.fw-port-text {
+  display: inline-block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.fw-btn-danger {
+  color: var(--err-fg);
+}
+
+.fw-btn-danger:hover {
+  background: var(--err-bg);
+  color: var(--err-fg);
+}
+
+.fw-btn-danger:disabled {
+  opacity: 0.5;
+}
+
+.fw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fw-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 780px) {
+  .net-if-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .net-search-wrap,
+  .fw-search-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .fw-hero-control {
+    margin-left: 0;
+  }
+
+  .net-auto-label {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 560px) {
+  .fw-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,951 @@
+/* ==========================================================================
+   Ayane Panel — pages: dashboard, monitor, processes, services, logs
+   Uses the design tokens from panel.css (light & dark themes).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Shared building blocks
+   -------------------------------------------------------------------------- */
+
+.core-head-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.core-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-live-text {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+.core-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-bg);
+  animation: core-pulse 2.2s ease-in-out infinite;
+}
+
+.core-live-dot.is-paused {
+  background: var(--muted);
+  box-shadow: 0 0 0 3px var(--muted-bg);
+  animation: none;
+}
+
+.core-live-dot.is-error {
+  background: var(--err);
+  box-shadow: 0 0 0 3px var(--err-bg);
+  animation: none;
+}
+
+@keyframes core-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+/* Slots holding conditional banners / errors collapse when empty so the
+   `.page` flex gap does not add phantom spacing. */
+.core-slot:empty {
+  display: none;
+}
+
+.core-error-box {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 11px 16px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.core-error-msg {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.core-text-warn {
+  color: var(--warn-fg);
+}
+
+.core-text-err {
+  color: var(--err-fg);
+}
+
+.core-refresh-btn {
+  flex: none;
+}
+
+.core-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.core-inline-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-switch-field {
+  user-select: none;
+}
+
+.core-count {
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent);
+}
+
+.core-dot.is-accent { background: var(--accent); }
+.core-dot.is-info { background: var(--info); }
+.core-dot.is-ok { background: var(--ok); }
+.core-dot.is-warn { background: var(--warn); }
+.core-dot.is-err { background: var(--err); }
+
+.core-spark {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+
+.core-spark-inline {
+  height: 30px;
+  min-width: 36px;
+}
+
+.core-card-heading {
+  min-width: 0;
+}
+
+.core-ellipsis {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Table helpers ------------------------------------------------------------ */
+
+.core-table-wrap {
+  overflow-x: auto;
+}
+
+.core-table-in-card {
+  overflow-x: auto;
+  margin: 0 -18px -18px;
+}
+
+.core-table-in-card table.data thead th {
+  background: transparent;
+}
+
+.core-table-in-card table.data thead th:first-child,
+.core-table-in-card table.data tbody td:first-child {
+  padding-left: 18px;
+}
+
+.core-table-in-card table.data thead th:last-child,
+.core-table-in-card table.data tbody td:last-child {
+  padding-right: 18px;
+}
+
+.core-table-in-card table.data tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.core-scroll-y {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.core-empty-row td {
+  padding: 6px 12px !important;
+}
+
+.core-state-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+}
+
+.core-state-box > .error-box {
+  width: 100%;
+}
+
+.core-inline-empty {
+  padding: 4px 0 2px;
+}
+
+.core-name-cell {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 190px;
+}
+
+.core-user-cell {
+  font-weight: 500;
+  max-width: 130px;
+}
+
+.core-cell-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+  margin-top: 1px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.core-cmdline-text {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.core-desc-cell {
+  max-width: 340px;
+}
+
+.core-desc-text {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Usage bars --------------------------------------------------------------- */
+
+.core-progress {
+  height: 7px;
+}
+
+.core-progress .progress-bar {
+  background: var(--ok);
+}
+
+.core-progress-warn .progress-bar {
+  background: var(--warn);
+}
+
+.core-progress-err .progress-bar {
+  background: var(--err);
+}
+
+/* Disk rows (dashboard + monitor) ------------------------------------------ */
+
+.core-disk-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.core-disk {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.core-disk + .core-disk {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.core-disk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.core-disk-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.core-disk-mount {
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 230px;
+}
+
+.core-disk-fs {
+  font-size: 10.5px;
+  padding: 1px 7px;
+  letter-spacing: .03em;
+}
+
+.core-disk-pct {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.core-disk-sub {
+  font-size: 11.5px;
+}
+
+/* --------------------------------------------------------------------------
+   Dashboard
+   -------------------------------------------------------------------------- */
+
+.core-dash-body,
+.core-mon-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.core-host-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.core-kv {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px 20px;
+}
+
+.core-host-card .kv-value {
+  font-size: 13.5px;
+}
+
+.core-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1240px) {
+  .core-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .core-grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.core-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  min-height: 142px;
+}
+
+.core-stat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.core-stat-head .icon {
+  color: var(--accent-strong);
+}
+
+.core-stat-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.core-stat-value {
+  font-family: var(--mono);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-stat-detail {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.core-stat .core-spark {
+  margin-top: auto;
+}
+
+.core-metric-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.core-metric-row {
+  display: grid;
+  grid-template-columns: auto minmax(36px, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.core-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-metric-value {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.core-dash-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .core-dash-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.core-proc-card .card-head {
+  margin-bottom: 10px;
+}
+
+.core-top-table {
+  min-width: 360px;
+}
+
+/* --------------------------------------------------------------------------
+   Monitor
+   -------------------------------------------------------------------------- */
+
+.core-mon-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.core-ring-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.core-ring-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0 10px;
+}
+
+.core-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.core-ring canvas {
+  display: block;
+}
+
+.core-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.core-ring-value {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-ring-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.core-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 2px 0 8px;
+}
+
+.core-cores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  max-height: 192px;
+  overflow-y: auto;
+  padding-right: 2px;
+  overscroll-behavior: contain;
+}
+
+.core-core {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.core-core-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-core-head .mono {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-core-head .mono.core-text-warn {
+  color: var(--warn-fg);
+}
+
+.core-core-head .mono.core-text-err {
+  color: var(--err-fg);
+}
+
+.core-core .progress {
+  height: 5px;
+}
+
+.core-kv-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.core-kv-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.core-kv-key {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-kv-val {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-swap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.core-swap-bar:empty {
+  display: none;
+}
+
+.core-system-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.core-loads {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.core-load {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.core-load-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-load-value {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.core-io-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.core-io-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-io-pill b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-net-table {
+  min-width: 540px;
+}
+
+.core-net-table td.num,
+.core-net-table th.num {
+  white-space: nowrap;
+}
+
+.core-iface-name {
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 220px;
+  overflow-wrap: anywhere;
+}
+
+.core-history-card .card-head {
+  margin-bottom: 12px;
+}
+
+.core-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+@media (max-width: 860px) {
+  .core-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.core-chart-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.core-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.core-chart-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.core-chart-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-chart-legends {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.core-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-legend b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-spark-lg {
+  height: 68px;
+}
+
+.core-spark-stack {
+  height: 42px;
+}
+
+.core-chart-block .core-spark + .core-spark {
+  margin-top: 4px;
+}
+
+.core-interval-select {
+  width: auto;
+  min-width: 82px;
+}
+
+/* --------------------------------------------------------------------------
+   Processes & services
+   -------------------------------------------------------------------------- */
+
+.core-toolbar {
+  gap: 10px;
+}
+
+.core-search {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 380px;
+  min-width: 200px;
+}
+
+.core-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.core-search-input {
+  padding-left: 34px;
+}
+
+.core-sort-select {
+  width: auto;
+  min-width: 120px;
+}
+
+.core-proc-table {
+  min-width: 940px;
+}
+
+.core-proc-table th.actions {
+  text-align: right;
+}
+
+.core-row-actions {
+  text-align: right;
+}
+
+.core-kill-btn:hover {
+  color: var(--err-fg);
+  background: var(--err-bg);
+}
+
+.core-kill-btn:disabled {
+  opacity: .5;
+}
+
+.core-svc-table {
+  min-width: 760px;
+}
+
+.core-svc-name {
+  max-width: 260px;
+}
+
+.core-svc-type {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.core-svc-btn {
+  vertical-align: middle;
+}
+
+/* --------------------------------------------------------------------------
+   Logs
+   -------------------------------------------------------------------------- */
+
+.core-logs-bar {
+  padding: 14px 18px;
+}
+
+.core-logs-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) 150px 100px minmax(180px, 1.6fr);
+  gap: 12px;
+  align-items: end;
+}
+
+@media (max-width: 1050px) {
+  .core-logs-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .core-logs-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.core-logs-card .card-head {
+  margin-bottom: 12px;
+}
+
+.core-logs-truncated {
+  margin-bottom: 10px;
+}
+
+.core-log-wrap {
+  position: relative;
+  min-height: 240px;
+}
+
+.core-log-output {
+  min-height: 280px;
+  max-height: calc(100vh - 340px);
+  overflow: auto;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  overscroll-behavior: contain;
+}
+
+.core-log-wrap .core-state-box {
+  min-height: 280px;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .core-live-dot {
+    animation: none !important;
+  }
+}

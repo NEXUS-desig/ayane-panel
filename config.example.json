@@ -1,0 +1,15 @@
+{
+  "host": "0.0.0.0",
+  "port": 8098,
+  "username": "admin",
+  "password_hash": "",
+  "session_hours": 12,
+  "refresh_seconds": 2,
+  "default_lang": "zh",
+  "default_theme": "auto",
+  "allow_basic_auth": false,
+  "docker_bin": "",
+  "audit_log": true,
+  "data_dir": "data",
+  "terminal_shell": ""
+}
