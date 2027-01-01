@@ -55,6 +55,51 @@
 
 ---
 
+## 一键安装
+
+### Linux（systemd）
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/NEXUS-desig/ayane-panel/main/install.sh | sudo bash
+```
+
+脚本会：下载最新源码到 `/opt/ayane-panel`、生成 `/etc/ayane-panel/config.json`（随机 16 位管理员密码，仅本次打印一次）、写入并启动 `ayane-panel.service`（开机自启 + `Restart=always`），最后打印访问地址、账号与密码。
+
+```sh
+# 自定义端口 / 密码（仅新建配置时生效）
+curl -fsSL https://raw.githubusercontent.com/NEXUS-desig/ayane-panel/main/install.sh | sudo bash -s -- --port 8098 --password 'YourPass123'
+# 在本地仓库内安装 / 升级 / 卸载
+sudo bash install.sh
+sudo bash install.sh --upgrade
+sudo bash install.sh --uninstall [--purge]
+```
+
+- 已存在 `/etc/ayane-panel/config.json` 时默认保留：普通重跑或 `--upgrade` 只更新代码并重启服务；`--password` 可重置管理员密码。
+- 其他选项：`--prefix`、`--config-dir`、`--host`、`--user`、`--no-service`、`--tarball URL`（或环境变量 `AYANE_PANEL_TARBALL`，GitHub 访问受限时可改用镜像/代理地址）；`--help` 查看全部。
+- 环境要求：Linux + systemd + Python 3.9+，以及 `curl` 或 `wget`、`tar`。
+
+### Windows（PowerShell，管理员）
+
+```powershell
+irm https://raw.githubusercontent.com/NEXUS-desig/ayane-panel/main/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+（也可直接 `irm https://raw.githubusercontent.com/NEXUS-desig/ayane-panel/main/install.ps1 | iex` 使用默认参数。）
+
+脚本会：下载最新源码到 `C:\ayane-panel`、生成 `config.json`（随机 16 位管理员密码，仅本次打印一次）、注册 `AyanePanel` 计划任务（登录时以最高权限启动）并立即启动，最后打印地址与账号密码。
+
+```powershell
+.\install.ps1 -InstallDir "D:\ayane-panel" -Port 8098 -Password 'YourPass123'
+.\install.ps1 -NoTask                 # 不注册计划任务，仅安装文件与配置
+.\install.ps1 -Uninstall [-Purge]     # 移除计划任务（-Purge 同时删除安装目录）
+```
+
+- 升级：重新运行 `install.ps1`（保留已有 `config.json` 与数据），或 Linux 上 `install.sh --upgrade`。
+- GitHub 访问受限时用 `-ZipUrl` 指定镜像/代理地址。
+
+---
+
 ## 快速开始
 
 环境要求：**Python 3.9 或更高版本**（Windows 从 [python.org](https://www.python.org/downloads/) 安装并勾选 "Add python.exe to PATH"；Linux 一般自带 `python3`）。不需要安装任何第三方包。
@@ -394,10 +439,12 @@ python -m unittest discover -s tests -v
 ## 目录结构
 
 ```
-linux windows面板/
+ayane-panel/
 ├── panel.py                     # 入口 CLI：python panel.py [--host --port --config --data-dir --set-password]
 ├── start.bat                    # Windows 启动脚本（双击）
 ├── start.sh                     # Linux / POSIX 启动脚本
+├── install.ps1                  # Windows 一键安装 / 升级 / 卸载脚本（PowerShell）
+├── install.sh                   # Linux 一键安装 / 升级 / 卸载脚本（curl | sudo bash）
 ├── config.example.json          # 配置字段模板（password_hash 留空，需 --set-password 生成）
 ├── package.json                 # {"name":"ayane-panel","private":true,"type":"module"}（声明 type=module，供 Node 跑前端 JS 单测；无依赖）
 ├── ayane_panel/                 # 后端（仅 Python 标准库）
