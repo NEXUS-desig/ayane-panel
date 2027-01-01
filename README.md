@@ -280,6 +280,18 @@ schtasks --% /Create /TN AyanePanel /SC ONSTART /RU SYSTEM /RL HIGHEST /TR "\"C:
 
 ---
 
+### 用 nginx 上 HTTPS 域名（示例：zako.mcawa.top）
+
+1. 安装：`sudo apt-get install -y nginx certbot python3-certbot-dns-cloudflare`
+2. 申请证书（Cloudflare DNS-01，无需开放 80/443）：
+   `/etc/letsencrypt/cloudflare.ini` 写入 `dns_cloudflare_api_token = <Token>`（600 权限），然后
+   `sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/letsencrypt/cloudflare.ini -d panel.example.com`
+3. 反向代理：参考 `deploy/nginx-example.conf`（`proxy_pass http://127.0.0.1:8098`，WebSocket Upgrade/Connection 头、`proxy_buffering off`、`proxy_read_timeout 3600s`、`client_max_body_size 128m`）。
+4. 续期钩子：`/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh`（`systemctl reload nginx`）；`certbot.timer` 自动续期。
+5. 如运营商封 80/443 入站（家庭宽带常见），在 443 的 server 块里再加 `listen 8443 ssl http2; listen [::]:8443 ssl http2;`，用 `https://域名:8443/` 访问；面板会信任本机反代传来的 `X-Real-IP`，审计与登录限速记录真实客户端 IP。
+
+---
+
 ## nginx HTTPS 反向代理
 
 面板本身只提供 **HTTP**（没有内置 TLS，也不管理证书）。对公网或跨网访问时，请把面板绑定到 `127.0.0.1` 并用 nginx 终止 HTTPS。完整示例见 [`deploy/nginx-example.conf`](deploy/nginx-example.conf)，要点：
