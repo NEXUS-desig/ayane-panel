@@ -8,7 +8,7 @@
 
 **日本語** — Ayane Panel（綾音運用パネル）は、Python 標準ライブラリのみで動作するクロスプラットフォーム（Linux / Windows）の運用管理 Web パネルです。リアルタイム監視、プロセス、サービス、ログ、スケジュールタスク、スタートアップ、ユーザーとグループ、ファイル管理、Web ターミナル、Docker、ネットワーク、ファイアウォールなどを 1 つの画面から操作できます。UI は 简体中文・English・日本語 に対応しています。
 
-- 版本：1.0.0（`ayane_panel/__init__.py` 的 `VERSION`）
+- 版本：1.1.0（`ayane_panel/__init__.py` 的 `VERSION`）
 - 运行要求：Python **3.9+**（仅标准库），Linux 或 Windows 10/11（Windows 终端的完整模式需 Win10 1809+）
 - 默认监听：`0.0.0.0:8098`（HTTP；HTTPS 请配 nginx 反向代理，见下文）
 
@@ -43,7 +43,7 @@
 | **应用商店** | 内置 16 个 Docker 应用（Uptime Kuma、Nginx Proxy Manager、Homepage、IT-Tools、Memos、Vaultwarden、AList、Syncthing、Gitea、Jellyfin、MySQL、PostgreSQL、Redis、Nginx、Caddy、draw.io）+ 7 个 Linux 原生应用（apt + systemd：Nginx、Redis、MySQL、MariaDB、PostgreSQL、Memcached、Fail2Ban）；分类筛选与搜索、异步一键安装（进度日志）、启动 / 停止 / 重启、日志、卸载（可选删除数据 / 清除配置）、打开 Web 地址；支持「自定义 Docker 应用」（名称 / 镜像 / 端口 / 卷 / 环境变量），目录与状态接口 `/api/apps/*`；写入审计；Windows 上仅显示可用的 Docker 应用并说明原生应用仅限 Linux |
 | **网络** | 网卡与 IP / 前缀 / MAC / 状态、默认网关、DNS、监听端口（协议 / 地址 / 端口 / 进程）、已建立连接摘要 |
 | **防火墙** | 防火墙状态与默认策略、规则列表、启用 / 禁用、新增规则、删除规则（按当前后端能力开放；Linux 自动探测 ufw → firewalld → nft） |
-| **设置** | 默认语言、默认主题、刷新间隔（1–30 秒）、修改登录密码、关于（版本 / OS / 运行账号 / 是否管理员）、审计日志表 |
+| **设置** | 默认语言、默认主题、刷新间隔（1–30 秒）、修改登录密码、关于（版本 / OS / 运行账号 / 是否管理员）、审计日志表；**面板更新**（检查 GitHub 最新版本并一键更新自身，自动重启）；**自检与修复**（配置/数据目录/密钥/注册表/磁盘空间检查，一键修复可修项） |
 
 > 终端、计划任务、启动项、防火墙等模块的跨平台差异见下方[平台能力矩阵](#平台能力矩阵)。
 
@@ -350,6 +350,14 @@ schtasks --% /Create /TN AyanePanel /SC ONSTART /RU SYSTEM /RL HIGHEST /TR "\"C:
 
 ---
 
+### 面板内更新与自检修复（设置页）
+
+- **面板更新**：设置页「面板更新」卡片 → 「检查更新」读取 GitHub 上 `ayane_panel/__init__.py` 的 `VERSION` 与本地比较；「立即更新」会下载最新源码、校验解压后覆盖程序文件（**保留 `config.json` 与数据目录**），随后自动重启：Linux systemd 服务（`Restart=always`）退出后自动拉起新版本；Windows / 非 systemd 环境由独立重启助手等旧进程退出后以相同参数启动新进程。页面轮询健康检查，恢复后自动刷新。也可在命令行执行 `sudo bash install.sh --upgrade`。
+- **自检与修复**：设置页「自检与修复」卡片 → 「开始自检」检查：配置文件完整性（缺字段）、管理员密码哈希格式、数据目录存在且可写、会话密钥、上传注册表 / 应用商店注册表 JSON 有效性、审计日志文件、磁盘剩余空间；「一键修复」自动补齐缺失的默认配置项（不改已有值）、创建数据目录/审计文件、重新生成会话密钥、把损坏的 JSON 注册表备份为 `*.corrupt-<时间>` 后重置。
+- 远端地址可用环境变量覆盖（如内网/镜像）：`AYANE_UPDATE_VERSION_URL`、`AYANE_UPDATE_TARBALL`。
+
+---
+
 ## 安全说明
 
 - **默认明文 HTTP**：面板默认监听 `0.0.0.0:8098`，仅适合可信内网或本机。跨网使用请配 nginx HTTPS（或 VPN / SSH 隧道），并在防火墙只放行 443。若只通过反向代理访问，把 `host` 改为 `127.0.0.1`。
@@ -452,6 +460,8 @@ ayane-panel/
 │   ├── config.py                # 配置读写、PBKDF2 密码哈希、首启随机密码
 │   ├── auth.py                  # 会话 Cookie（HMAC 签名）、CSRF、登录限速、Basic Auth
 │   ├── audit.py                 # 审计日志 data/audit.jsonl
+│   ├── updater.py               # 面板自更新：检查版本、下载/覆盖代码、重启
+│   ├── selfcheck.py             # 面板自检与一键修复
 │   ├── errors.py                # 统一错误信封与平台异常映射
 │   ├── httpd.py                 # ThreadingHTTPServer、路由、静态资源、gzip、WebSocket 升级、应用装配
 │   ├── sampler.py               # 指标采样线程与 300 点环形历史
@@ -467,7 +477,8 @@ ayane-panel/
 │   │   ├── terminal_api.py      # 终端 token 与 WS
 │   │   ├── tasks_api.py         # 计划任务、启动项、用户与组
 │   │   ├── net_api.py           # Docker、网络、防火墙
-│   │   └── apps_api.py          # 应用商店 /api/apps/*
+│   │   ├── apps_api.py          # 应用商店 /api/apps/*
+│   │   └── panel_api.py         # 面板维护 /api/panel/*（更新 / 自检 / 修复）
 │   └── platforms/               # 平台适配层（sys.platform 分支集中在 detect.py；auth_api.py 仅保留小幅降级判断，os.name 检查用于 files/config/httpd 的 chmod 与 Windows 差异）
 │       ├── base.py              # Backend 契约、异常、能力键
 │       ├── detect.py            # 选择 linux / windows 后端

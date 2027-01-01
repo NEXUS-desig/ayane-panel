@@ -280,3 +280,23 @@
     grid-column: auto;
   }
 }
+
+/* --- panel update & self-check cards (v1.1.0) --- */
+.settings-card-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.settings-update-card, .settings-selfcheck-card { margin-top: 18px; }
+.settings-update-status { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; align-items: flex-start; }
+.settings-update-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.settings-update-log-wrap { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.settings-update-log { margin: 0; padding: 12px 14px; max-height: 220px; overflow: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 12.5px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+.settings-selfcheck-summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.settings-selfcheck-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.settings-check-item { display: grid; grid-template-columns: 20px minmax(120px, 200px) 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 13px; }
+.settings-check-icon { display: inline-flex; align-items: center; justify-content: center; }
+.settings-check-item.ok .settings-check-icon { color: var(--ok); }
+.settings-check-item.bad .settings-check-icon { color: var(--warn); }
+.settings-check-title { font-weight: 600; color: var(--ink); }
+.settings-check-detail { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .settings-check-item { grid-template-columns: 20px 1fr; }
+  .settings-check-detail { grid-column: 1 / -1; }
+}

@@ -14,7 +14,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
 def register_all(router: "Router", app: "PanelApp") -> None:
     """注册全部 API 路由（按模块顺序）。"""
-    from . import auth_api, files_api, net_api, settings_api, system_api, terminal_api
+    from . import auth_api, files_api, net_api, panel_api, settings_api, system_api, terminal_api
 
     auth_api.register(router, app)
     settings_api.register(router, app)
@@ -22,6 +22,7 @@ def register_all(router: "Router", app: "PanelApp") -> None:
     files_api.register(router, app)
     net_api.register(router, app)
     terminal_api.register(router, app)
+    panel_api.register(router, app)
 
     from . import apps_api, tasks_api
 

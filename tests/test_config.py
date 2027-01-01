@@ -71,7 +71,7 @@ class ConfigFileTests(unittest.TestCase):
         self.cfg_path = self.tmp / "config.json"
 
     def test_module_constants(self):
-        self.assertEqual(VERSION, "1.0.0")
+        self.assertEqual(VERSION, "1.1.0")
         self.assertEqual(DEFAULTS["host"], "0.0.0.0")
         self.assertEqual(DEFAULTS["port"], 8098)
         self.assertEqual(DEFAULTS["username"], "admin")

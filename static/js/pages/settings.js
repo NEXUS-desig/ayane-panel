@@ -9,6 +9,7 @@ import {
   h,
   icon,
   toast,
+  confirmDialog,
   fmtTime,
   fmtNumber,
   banner,
@@ -126,6 +127,7 @@ function createSettingsPage() {
   let auditRefreshBtn = null;
   let auditLimitSel = null;
   let auditCountBadge = null;
+  let disposeMaintenance = null;
 
   // --- profile (account + forms) ------------------------------------------
 
@@ -196,6 +198,398 @@ function createSettingsPage() {
         kv
       )
     );
+  }
+
+  // --- panel update & self-check -------------------------------------------
+
+  function buildMaintenanceCards() {
+    let pollTimer = null;
+    let waitTimer = null;
+    let disposeCheck = () => {};
+    disposeMaintenance = () => {
+      if (pollTimer) clearInterval(pollTimer);
+      if (waitTimer) clearInterval(waitTimer);
+      pollTimer = null;
+      waitTimer = null;
+      disposeCheck();
+    };
+
+    // ---- update card ----
+    const currentVersion = (state.me && state.me.version) || '';
+    const updateStatus = h('div', { class: 'settings-update-status' });
+    const updateLog = h('pre', { class: 'mono settings-update-log' });
+    const updateLogWrap = h(
+      'div',
+      { class: 'settings-update-log-wrap', hidden: true },
+      h('div', { class: 'field-label' }, I18n.t('settings.update.log')),
+      updateLog
+    );
+    const checkBtn = h(
+      'button',
+      { type: 'button', class: 'btn' },
+      icon('refresh', 14),
+      h('span', {}, I18n.t('settings.update.check'))
+    );
+    const updateBtn = h(
+      'button',
+      { type: 'button', class: 'btn btn-primary', disabled: true },
+      icon('download', 14),
+      h('span', {}, I18n.t('settings.update.start'))
+    );
+    const ghLink = h(
+      'a',
+      {
+        class: 'btn btn-ghost',
+        href: 'https://github.com/NEXUS-desig/ayane-panel',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      },
+      icon('external', 14),
+      h('span', {}, I18n.t('settings.update.github'))
+    );
+    let checkInfo = null;
+    let updating = false;
+    let targetVersion = null;
+
+    function setUpdateBusy(on) {
+      checkBtn.disabled = on || updating;
+      updateBtn.disabled = on || updating || !(checkInfo && checkInfo.update_available);
+    }
+    function showUpdateStatus(...nodes) {
+      updateStatus.replaceChildren(...nodes);
+    }
+    function renderUpdateLog(lines) {
+      const arr = Array.isArray(lines) ? lines : [];
+      updateLogWrap.hidden = arr.length === 0;
+      updateLog.textContent = arr.join('\n');
+      updateLog.scrollTop = updateLog.scrollHeight;
+    }
+    function renderUpdateInitial() {
+      showUpdateStatus(
+        h(
+          'div',
+          { class: 'settings-update-row' },
+          h('span', { class: 'field-label' }, I18n.t('settings.update.current')),
+          h('span', { class: 'mono' }, currentVersion ? 'v' + currentVersion : '—')
+        ),
+        h('div', { class: 'card-sub' }, I18n.t('settings.update.desc'))
+      );
+    }
+    renderUpdateInitial();
+
+    async function checkUpdate() {
+      if (updating || checkBtn.disabled) return;
+      setUpdateBusy(true);
+      showUpdateStatus(h('div', { class: 'card-sub' }, spinner(I18n.t('settings.update.checking'))));
+      try {
+        const r = await api.get('/api/panel/update/check');
+        if (!alive) return;
+        checkInfo = r || null;
+        const nodes = [
+          h(
+            'div',
+            { class: 'settings-update-row' },
+            h('span', { class: 'field-label' }, I18n.t('settings.update.current')),
+            h('span', { class: 'mono' }, 'v' + ((r && r.current) || currentVersion || '?'))
+          ),
+        ];
+        if (r && r.error) {
+          nodes.push(banner(I18n.t('settings.update.checkFailed', { error: r.error }), 'warn'));
+        } else if (r) {
+          nodes.push(
+            h(
+              'div',
+              { class: 'settings-update-row' },
+              h('span', { class: 'field-label' }, I18n.t('settings.update.latest')),
+              h('span', { class: 'mono' }, 'v' + (r.latest || '—'))
+            )
+          );
+          nodes.push(
+            r.update_available
+              ? badge(I18n.t('settings.update.available', { version: r.latest }), 'warn')
+              : badge(I18n.t('settings.update.upToDate'), 'ok')
+          );
+        }
+        showUpdateStatus(...nodes);
+      } catch (err) {
+        if (!alive) return;
+        checkInfo = null;
+        showUpdateStatus(banner(I18n.t('settings.update.checkFailed', { error: errText(err) }), 'err'));
+      } finally {
+        if (alive) setUpdateBusy(false);
+      }
+    }
+
+    function waitForRestart() {
+      if (waitTimer) clearInterval(waitTimer);
+      let downSeen = false;
+      let tries = 0;
+      showUpdateStatus(h('div', { class: 'card-sub' }, spinner(I18n.t('settings.update.waitRestart'))));
+      waitTimer = setInterval(async () => {
+        if (!alive) {
+          clearInterval(waitTimer);
+          return;
+        }
+        tries += 1;
+        let up = false;
+        let version = null;
+        try {
+          const resp = await fetch('/api/health', { cache: 'no-store' });
+          if (resp.ok) {
+            up = true;
+            try {
+              const j = await resp.json();
+              version = j && j.data ? j.data.version : null;
+            } catch (e) { /* ignore */ }
+          } else {
+            downSeen = true;
+          }
+        } catch (e) {
+          downSeen = true;
+        }
+        if (up) {
+          const versionOk = !targetVersion || !version || version === targetVersion;
+          if ((downSeen || tries >= 3) && versionOk) {
+            clearInterval(waitTimer);
+            waitTimer = null;
+            showUpdateStatus(banner(I18n.t('settings.update.done'), 'ok'));
+            setTimeout(() => {
+              if (alive) window.location.reload();
+            }, 700);
+            return;
+          }
+        }
+        if (tries >= 90) {
+          clearInterval(waitTimer);
+          waitTimer = null;
+          updating = false;
+          setUpdateBusy(false);
+          showUpdateStatus(banner(I18n.t('settings.update.failed', { error: 'timeout' }), 'err'));
+        }
+      }, 1500);
+    }
+
+    function startPollingStatus() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        if (!alive) {
+          clearInterval(pollTimer);
+          return;
+        }
+        try {
+          const st = await api.get('/api/panel/update/status');
+          if (!alive) return;
+          renderUpdateLog(st && st.log);
+          if (st && st.state === 'error') {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            updating = false;
+            setUpdateBusy(false);
+            showUpdateStatus(banner(I18n.t('settings.update.failed', { error: st.error || '?' }), 'err'));
+            return;
+          }
+          if (st && st.state === 'restarting') {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            targetVersion = st.target_version || null;
+            showUpdateStatus(h('div', { class: 'card-sub' }, spinner(I18n.t('settings.update.restarting'))));
+            waitForRestart();
+            return;
+          }
+        } catch (err) {
+          // 面板可能已退出/正在重启：进入等待恢复
+          clearInterval(pollTimer);
+          pollTimer = null;
+          waitForRestart();
+        }
+      }, 1000);
+    }
+
+    async function startUpdate() {
+      if (updating) return;
+      const ok = await confirmDialog({
+        title: I18n.t('settings.update.confirmTitle'),
+        message: I18n.t('settings.update.confirmMsg'),
+        confirmText: I18n.t('settings.update.start'),
+        danger: false,
+      });
+      if (!ok || !alive) return;
+      updating = true;
+      targetVersion = null;
+      setUpdateBusy(true);
+      renderUpdateLog([]);
+      showUpdateStatus(h('div', { class: 'card-sub' }, spinner(I18n.t('settings.update.updating'))));
+      try {
+        await api.post('/api/panel/update', {});
+        if (!alive) return;
+        toast(I18n.t('settings.update.started'), 'info');
+        startPollingStatus();
+      } catch (err) {
+        if (!alive) return;
+        updating = false;
+        setUpdateBusy(false);
+        showUpdateStatus(banner(I18n.t('settings.update.failed', { error: errText(err) }), 'err'));
+      }
+    }
+
+    checkBtn.addEventListener('click', checkUpdate);
+    updateBtn.addEventListener('click', startUpdate);
+
+    const updateCard = h(
+      'div',
+      { class: 'card settings-update-card' },
+      h(
+        'div',
+        { class: 'card-head' },
+        h(
+          'div',
+          {},
+          h(
+            'div',
+            { class: 'card-title settings-card-title' },
+            icon('refresh', 16),
+            h('span', {}, I18n.t('settings.update.title'))
+          ),
+          h('div', { class: 'card-sub' }, I18n.t('settings.update.desc'))
+        ),
+        h('div', { class: 'settings-card-actions' }, ghLink, checkBtn, updateBtn)
+      ),
+      updateStatus,
+      updateLogWrap
+    );
+
+    // ---- self-check card ----
+    const scBody = h('div', { class: 'settings-selfcheck-body' });
+    const runCheckBtn = h(
+      'button',
+      { type: 'button', class: 'btn' },
+      icon('check', 14),
+      h('span', {}, I18n.t('settings.selfcheck.run'))
+    );
+    const fixBtn = h(
+      'button',
+      { type: 'button', class: 'btn btn-primary', hidden: true },
+      icon('warning', 14),
+      h('span', {}, I18n.t('settings.selfcheck.fix'))
+    );
+    let scBusy = false;
+    let scLast = null;
+
+    function setScBusy(on) {
+      scBusy = on;
+      runCheckBtn.disabled = on;
+      fixBtn.disabled = on;
+    }
+    function renderSelfcheck(data) {
+      scLast = data;
+      const items = (data && data.items) || [];
+      const bad = items.filter((it) => !it.ok);
+      const fixable = bad.some((it) => it.fixable);
+      const list = h('ul', { class: 'settings-selfcheck-list' });
+      for (const it of items) {
+        list.appendChild(
+          h(
+            'li',
+            { class: 'settings-check-item' + (it.ok ? ' ok' : ' bad') },
+            h('span', { class: 'settings-check-icon' }, icon(it.ok ? 'check' : 'warning', 15)),
+            h('span', { class: 'settings-check-title' }, I18n.t('settings.selfcheck.item.' + it.id)),
+            h('span', { class: 'settings-check-detail mono' }, it.detail || ''),
+            it.ok
+              ? null
+              : badge(
+                  it.fixable ? I18n.t('settings.selfcheck.needFix') : I18n.t('settings.selfcheck.manual'),
+                  it.fixable ? 'warn' : 'err'
+                )
+          )
+        );
+      }
+      scBody.replaceChildren(
+        h(
+          'div',
+          { class: 'settings-selfcheck-summary' },
+          badge(
+            data && data.ok
+              ? I18n.t('settings.selfcheck.allOk')
+              : I18n.t('settings.selfcheck.issues', { n: bad.length }),
+            data && data.ok ? 'ok' : fixable ? 'warn' : 'err'
+          ),
+          h(
+            'span',
+            { class: 'muted mono' },
+            I18n.t('settings.update.current') + ' v' + ((data && data.version) || currentVersion || '?')
+          )
+        ),
+        list
+      );
+      fixBtn.hidden = !fixable;
+    }
+
+    async function runSelfcheck() {
+      if (scBusy) return;
+      setScBusy(true);
+      fixBtn.hidden = true;
+      scBody.replaceChildren(spinner(I18n.t('settings.selfcheck.running')));
+      try {
+        const data = await api.get('/api/panel/selfcheck');
+        if (!alive) return;
+        renderSelfcheck(data);
+      } catch (err) {
+        if (!alive) return;
+        scBody.replaceChildren(banner(errText(err), 'err'));
+      } finally {
+        if (alive) setScBusy(false);
+      }
+    }
+
+    async function runRepair() {
+      if (scBusy) return;
+      setScBusy(true);
+      scBody.replaceChildren(spinner(I18n.t('settings.selfcheck.fixing')));
+      try {
+        const res = await api.post('/api/panel/repair', {});
+        if (!alive) return;
+        const n = ((res && res.fixed) || []).filter((f) => f.ok).length;
+        toast(I18n.t('settings.selfcheck.fixed', { n }), n ? 'success' : 'info');
+        renderSelfcheck(res || {});
+      } catch (err) {
+        if (!alive) return;
+        scBody.replaceChildren(banner(I18n.t('settings.selfcheck.fixFailed', { error: errText(err) }), 'err'));
+      } finally {
+        if (alive) setScBusy(false);
+      }
+    }
+
+    runCheckBtn.addEventListener('click', runSelfcheck);
+    fixBtn.addEventListener('click', runRepair);
+    disposeCheck = () => {
+      runCheckBtn.onclick = null;
+      fixBtn.onclick = null;
+      scLast = null;
+    };
+
+    const selfcheckCard = h(
+      'div',
+      { class: 'card settings-selfcheck-card' },
+      h(
+        'div',
+        { class: 'card-head' },
+        h(
+          'div',
+          {},
+          h(
+            'div',
+            { class: 'card-title settings-card-title' },
+            icon('shield', 16),
+            h('span', {}, I18n.t('settings.selfcheck.title'))
+          ),
+          h('div', { class: 'card-sub' }, I18n.t('settings.selfcheck.desc'))
+        ),
+        h('div', { class: 'settings-card-actions' }, fixBtn, runCheckBtn)
+      ),
+      scBody
+    );
+
+    return [updateCard, selfcheckCard];
   }
 
   function renderForms() {
@@ -470,6 +864,9 @@ function createSettingsPage() {
       h('div', { class: 'settings-form-actions' }, pwdBtn)
     );
 
+    if (typeof disposeMaintenance === 'function') disposeMaintenance();
+    disposeMaintenance = null;
+    const maintenanceCards = buildMaintenanceCards();
     formsSlot.replaceChildren(
       h(
         'div',
@@ -515,7 +912,8 @@ function createSettingsPage() {
           ),
           pwdForm
         )
-      )
+      ),
+      ...maintenanceCards
     );
   }
 
@@ -702,6 +1100,12 @@ function createSettingsPage() {
 
   function cleanup() {
     alive = false;
+    if (typeof disposeMaintenance === 'function') {
+      try {
+        disposeMaintenance();
+      } catch (e) { /* ignore */ }
+    }
+    disposeMaintenance = null;
     profileSeq += 1;
     auditSeq += 1;
     state.me = null;
