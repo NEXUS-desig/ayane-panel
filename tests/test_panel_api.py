@@ -286,6 +286,28 @@ class PanelApiTests(HttpTestCase):
         self.assertEqual(r3.status, 200)
         self.assertIn("offline", r3.json()["data"]["error"])
 
+    def test_client_ip_trusts_x_real_ip_only_from_loopback(self):
+        data_dir = Path(self.app.data_dir)
+        cookie, csrf, _ = self.login()
+        # 回环代理带合法 X-Real-IP → 审计记录真实 IP
+        r = self.request(
+            "POST", "/api/settings", json_body={"refresh_seconds": 3},
+            cookie=cookie, csrf=csrf, headers={"X-Real-IP": "203.0.113.9"},
+        )
+        self.assertEqual(r.status, 200, r.text)
+        lines = [json.loads(l) for l in (data_dir / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        upd = [e for e in lines if e.get("action") == "settings.update"][-1]
+        self.assertEqual(upd["ip"], "203.0.113.9")
+        # 非法 X-Real-IP → 退回直连地址
+        r = self.request(
+            "POST", "/api/settings", json_body={"refresh_seconds": 4},
+            cookie=cookie, csrf=csrf, headers={"X-Real-IP": "not-an-ip; DROP"},
+        )
+        self.assertEqual(r.status, 200, r.text)
+        lines = [json.loads(l) for l in (data_dir / "audit.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        upd = [e for e in lines if e.get("action") == "settings.update"][-1]
+        self.assertEqual(upd["ip"], "127.0.0.1")
+
     def test_update_status_and_start(self):
         cookie, csrf, _ = self.login()
         r = self.request("GET", "/api/panel/update/status", cookie=cookie)

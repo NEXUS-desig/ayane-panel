@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import gzip
+import ipaddress
 import json
 import os
 import secrets
@@ -798,7 +799,17 @@ class Handler(BaseHTTPRequestHandler):
         query = parse_query(raw_query)
         headers = Headers(self.headers.items())
         body = self._read_body()
-        client_ip = str(self.client_address[0]) if self.client_address else ""
+        peer_ip = str(self.client_address[0]) if self.client_address else ""
+        client_ip = peer_ip
+        # 本地反向代理（nginx 等）转发的请求：仅当直连对端是本机回环地址时才信任
+        # X-Real-IP，用于审计日志与登录限速记录真实客户端 IP。
+        if peer_ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            candidate = str(headers.get("X-Real-IP") or "").strip()
+            if candidate:
+                try:
+                    client_ip = str(ipaddress.ip_address(candidate))
+                except ValueError:
+                    pass
         return Request(
             method,
             path,
